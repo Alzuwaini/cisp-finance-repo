@@ -1,7 +1,12 @@
 # 07 – Input & Date Utilities
 
-**Status:** Empty files. Code not started yet.
+**Status:** Done.
 
 **Files:** `InputDateUtils.h`, `InputDateUtils.cpp`
 
-**Holds:** `getValidDouble()`, `getValidInt()`, `getYesNo()`, `toUpperString()`, `isLeapYear()`, `getDaysInMonth()`, `getMonthName()`, `getValidDate()`, `dateToSerialDays()`, `displayElapsedTime()`. Code from folder 02 moves here. Gaddis C++ Ch. 3, 4, 5, 6, 10.
+**Holds:**
+- Input checks: `getValidDouble()`, `getValidInt()`, `getYesNo()`, `getValidLine()`, `toUpperString()`, `stopIfInputEnded()`.
+  Letters, negatives, and out-of-range numbers show an error and ask again. If the input ends (Ctrl+D / Ctrl+Z), the program stops instead of looping forever.
+- Dates (moved from folder 02): `isLeapYear()`, `getDaysInMonth()`, `getValidDate()`, `dateToSerialDays()`, `getElapsed()`, `displayDate()`, `displayElapsedTime()`. No date library.
+
+Gaddis C++ Sec. 5.3 (validation loop), p. 123 (`cin.ignore`), Sec. 10.2 (`toupper`), Sec. 12.4 (`fail`, `clear`, `eof`), Sec. 6.15 (`exit`).
