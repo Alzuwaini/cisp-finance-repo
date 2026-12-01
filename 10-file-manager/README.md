@@ -1,7 +1,14 @@
 # 10 – File Manager
 
-**Status:** Empty files. Code not started yet.
+**Status:** Done.
 
 **Files:** `FileManager.h`, `FileManager.cpp`, `expenses.csv`, `finance_report.txt`
 
-**Holds:** `loadExpensesFromCSV()`, `saveExpensesToCSV()`, `saveReportToFile()`. `expenses.csv` and `finance_report.txt` are created by the program when it runs; they are empty here. Gaddis C++ Ch. 5, 12.
+**Holds:**
+- `saveData()` / `loadData()`: everything goes in `budget_data.txt`. Each list is written as its count, then one field per line. If the file is missing or damaged, `loadData()` returns false and setup runs.
+- `readAccounts()` / `writeAccounts()`: shared by the investment and savings lists (file streams passed by reference).
+- `saveReport()` and `writeProjection()`: write `finance_report.txt` (income vs spending, spending by category, a year-by-year projection for every plan) and `expenses.csv` (every transaction, for a spreadsheet), then read the report back to the screen.
+
+`expenses.csv` and `finance_report.txt` are made by the program in the folder it runs from; the copies here are empty placeholders.
+
+Gaddis C++ Sec. 5.11 (files, testing the open), Ch. 12 (file streams as parameters, `getline`, `fail()`).
