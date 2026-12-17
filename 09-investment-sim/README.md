@@ -6,7 +6,7 @@
 
 **Holds:** one set of functions for both investment and savings plans (savings plans are always the bank type).
 - `growOneYear()`: `(value + 12 × monthly) × (1 + rate)`, the meeting formula a(n) = a(n−1) × (1 + r) with monthly deposits. $1,000 at 7% with no deposits → $1,070.00 → $1,144.90 → $1,225.04.
-- `estimateValue()`: value today, using the months since the start date.
+- `estimateValue()`: value today, counted from the day that plan was added (each plan saves its own start date).
 - `chooseType()` and `showRiskWarning()`: the warning box from folder 03, shown for every risky type.
 - `addAccount()`, `showAccounts()`, `editAccounts()`, `totalMonthly()`.
 
