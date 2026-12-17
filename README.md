@@ -52,3 +52,5 @@ To start setup over, delete `budget_data.txt` from the folder you run it in.
 | NASDAQ-100 ETF | 9% | High: can lose money |
 | 10-year Treasury | 5% | Low |
 | Bitcoin ETF | 15% | Very high: can lose most of it |
+
+<!-- Test change to verify the fork and pull request workflow. -->
