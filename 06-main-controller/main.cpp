@@ -2,7 +2,7 @@
 // Project: cisp-finance-repo (CISP Personal Finance App)
 // Purpose: Runs setup the first time, then shows the dashboard and the
 //          action menu until the user saves and exits.
-// Book:    Gaddis C++ 8e Program 6-10 (menu with named choices, do-while
+// Book:    Gaddis C++ 8e Program 6-10 (menu with named choices, loop
 //          + switch), Sec. 6.10 (no global variables), Ch. 7 and 11
 //          (arrays of structs passed to functions).
 
