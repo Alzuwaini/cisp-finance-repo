@@ -109,7 +109,7 @@ main
 ```
 
 Shared helpers in `07`: `getValidDouble`, `getValidInt`, `getYesNo`,
-`getValidLine`, `toUpperString`, `stopIfInputEnded`, `isLeapYear`, `getDaysInMonth`,
+`getValidLine`, `toUpperString`, `finishNumber`, `findStr`, `isLeapYear`, `getDaysInMonth`,
 `dateToSerialDays`, `getElapsed`, `displayDate`, `displayElapsedTime`.
 
 ---
@@ -143,7 +143,7 @@ constants (C++ Sec. 6.10). Money still unassigned is worked out when needed:
 | `insertByDate` | transaction | shift later dates right (PLD 9.3 insertion step) | array stays in date order |
 | `showMonthHistory` | month, year | copy, Insertion Sort high→low, accumulate by category | total, top item, top category |
 | `growOneYear` | value, monthly, rate | `(value + 12 × monthly) × (1 + rate)` | next year's value |
-| `estimateValue` | account, months since start | whole years with `growOneYear`, plus deposits for leftover months | value today |
+| `estimateValue` | account, today's date (time since that plan's start) | whole years with `growOneYear`, plus deposits for leftover months | value today |
 | `saveData / loadData` | arrays | write counts, then one field per line | `budget_data.txt` |
 | `saveReport` | arrays, years | write report, CSV, then read the report back to the screen | `finance_report.txt`, `expenses.csv` |
 

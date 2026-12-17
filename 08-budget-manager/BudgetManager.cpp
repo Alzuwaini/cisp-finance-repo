@@ -46,11 +46,12 @@ double spentInMonth(const Transaction list[], int count, int category, Date when
 // Income minus spending, compared without == on doubles (pp. 159-160).
 string cashStatus(double net)
 {
+    string status = "SURPLUS";
     if (net < -EPSILON)
-        return "DEFICIT";
+        status = "DEFICIT";
     else if (net <= EPSILON)
-        return "BREAK-EVEN";
-    return "SURPLUS";
+        status = "BREAK-EVEN";
+    return status;
 }
 
 // Builds a bar like [#####---------------] for part out of whole.
@@ -59,7 +60,7 @@ string makeBar(double part, double whole)
     int filled = 0;
     string bar = "[";
     if (whole > EPSILON)
-        filled = static_cast<int>(part / whole * BAR_WIDTH + 0.5);  // round
+        filled = static_cast<int>(part / whole * BAR_WIDTH + 0.5);
     if (filled > BAR_WIDTH)
         filled = BAR_WIDTH;
     if (filled < 0)
@@ -126,12 +127,14 @@ void addIncome(Income list[], int &count)
     if (count == MAX_INCOMES)
     {
         cout << "The income list is full.\n";
-        return;
     }
-    list[count].name = getValidLine("Name of income source: ");
-    list[count].monthly = getMonthlyPay();
-    cout << "Monthly estimate: $" << list[count].monthly << endl;
-    count++;
+    else
+    {
+        list[count].name = getValidLine("Name of income source: ");
+        list[count].monthly = getMonthlyPay();
+        cout << "Monthly estimate: $" << list[count].monthly << endl;
+        count++;
+    }
 }
 
 // Lists every income source and the total.
@@ -173,7 +176,7 @@ void editIncomes(Income list[], int &count)
             else
             {
                 for (int i = item; i < count - 1; i++)
-                    list[i] = list[i + 1];     // shift left over the deleted item
+                    list[i] = list[i + 1];     // shift left
                 count--;
             }
         }
@@ -194,25 +197,28 @@ void addCategory(Category list[], int &count, double freeMoney)
     if (count == MAX_CATEGORIES)
     {
         cout << "The category list is full.\n";
-        return;
     }
-    for (int i = 0; i < NUM_QUICK; i++)                 // 3 columns
-    {
-        cout << setw(2) << (i + 1) << ". " << left << setw(22) << QUICK_NAMES[i]
-             << right;
-        if ((i + 1) % 3 == 0 || i == NUM_QUICK - 1)
-            cout << endl;
-    }
-    pick = getValidInt("Pick 1-19, or 0 to type your own name: ", 0, NUM_QUICK);
-    if (pick == 0)
-        list[count].name = getValidLine("Category name: ");
     else
-        list[count].name = QUICK_NAMES[pick - 1];
+    {
+        for (int i = 0; i < NUM_QUICK; i++)
+        {
+            cout << setw(2) << (i + 1) << ". " << left << setw(22)
+                 << QUICK_NAMES[i] << right;
+            if ((i + 1) % 3 == 0 || i == NUM_QUICK - 1)
+                cout << endl;
+        }
+        pick = getValidInt("Pick 1-19, or 0 to type your own name: ", 0,
+                           NUM_QUICK);
+        if (pick == 0)
+            list[count].name = getValidLine("Category name: ");
+        else
+            list[count].name = QUICK_NAMES[pick - 1];
 
-    cout << "Unallocated money: $" << freeMoney << endl;
-    list[count].budget = getPlannedAmount("Monthly budget for " + list[count].name
-                                          + ": $", freeMoney);
-    count++;
+        cout << "Unallocated money: $" << freeMoney << endl;
+        list[count].budget = getPlannedAmount("Monthly budget for "
+                             + list[count].name + ": $", freeMoney);
+        count++;
+    }
 }
 
 // Each category with spent / budget for this month and a progress bar.
@@ -271,16 +277,28 @@ void editCategories(Category list[], int &count, Transaction trans[],
                 for (int i = item; i < count - 1; i++)
                     list[i] = list[i + 1];
                 count--;
-                for (int t = 0; t < numTrans; t++)       // fix transaction links
+                for (int t = 0; t < numTrans; t++)
                 {
                     if (trans[t].category == item)
-                        trans[t].category = -1;          // shows "(deleted)"
+                        trans[t].category = -1;
                     else if (trans[t].category > item)
                         trans[t].category--;
                 }
             }
         }
     } while (choice != 5);
+}
+
+// Asks for a date that is not after today.
+Date getPastDate(string title, Date today)
+{
+    Date d = getValidDate(title);
+    while (dateToSerialDays(d) > dateToSerialDays(today) && !cin.eof())
+    {
+        cout << "Error: a purchase cannot be in the future.\n";
+        d = getValidDate(title);
+    }
+    return d;
 }
 
 // Asks for category, name, amount, and date, then saves in date order.
@@ -291,38 +309,41 @@ void addTransaction(Transaction list[], int &count, const Category cats[],
     if (numCats == 0)
     {
         cout << "Add a category first (action 7).\n";
-        return;
     }
-    if (count == MAX_TRANS)
+    else if (count == MAX_TRANS)
     {
         cout << "The transaction list is full.\n";
-        return;
     }
-    listCategoryNames(cats, numCats);
-    t.category = getValidInt("Category number: ", 1, numCats) - 1;
-    t.name = getValidLine("What did you buy? ");
-    t.amount = getValidDouble("Amount: $", 0.01, MAX_AMOUNT);
-    if (getYesNo("Was it today? (Y/N): "))
-        t.date = today;
     else
-        t.date = getValidDate("Date of purchase:");
-    insertByDate(list, count, t);
-    cout << "Transaction added.\n";
+    {
+        listCategoryNames(cats, numCats);
+        t.category = getValidInt("Category number: ", 1, numCats) - 1;
+        t.name = getValidLine("What did you buy? ");
+        t.amount = getValidDouble("Amount: $", 0.01, MAX_AMOUNT);
+        if (getYesNo("Was it today? (Y/N): "))
+            t.date = today;
+        else
+            t.date = getPastDate("Date of purchase:", today);
+        insertByDate(list, count, t);
+        cout << "Transaction added.\n";
+    }
 }
 
 // Puts t in the array so the dates stay in order (PLD 9.3 insertion step).
 void insertByDate(Transaction list[], int &count, Transaction t)
 {
     int pos = count;
-    if (count == MAX_TRANS)
-        return;
-    while (pos > 0 && dateToSerialDays(list[pos - 1].date) > dateToSerialDays(t.date))
+    if (count < MAX_TRANS)
     {
-        list[pos] = list[pos - 1];         // move later dates right
-        pos--;
+        while (pos > 0 && dateToSerialDays(list[pos - 1].date) >
+               dateToSerialDays(t.date))
+        {
+            list[pos] = list[pos - 1];         // move later dates right
+            pos--;
+        }
+        list[pos] = t;
+        count++;
     }
-    list[pos] = t;
-    count++;
 }
 
 // Deletes one transaction by shifting the rest left.
@@ -347,43 +368,47 @@ void showTransaction(Transaction t, const Category cats[])
 
 // Change or delete any transaction.
 void editTransaction(Transaction list[], int &count, const Category cats[],
-                     int numCats)
+                     int numCats, Date today)
 {
     int item, choice;
     Transaction t;
     if (count == 0)
     {
         cout << "No transactions yet.\n";
-        return;
     }
-    for (int i = 0; i < count; i++)
+    else
     {
-        cout << setw(3) << (i + 1) << ". ";
-        showTransaction(list[i], cats);
+        for (int i = 0; i < count; i++)
+        {
+            cout << setw(3) << (i + 1) << ". ";
+            showTransaction(list[i], cats);
+        }
+        item = getValidInt("Transaction number: ", 1, count) - 1;
+        cout << "1. Name  2. Amount  3. Category  4. Date  5. Delete  "
+             << "6. Cancel\n";
+        choice = getValidInt("Choose 1-6: ", 1, 6);
+        if (choice == 1)
+            list[item].name = getValidLine("New name: ");
+        else if (choice == 2)
+            list[item].amount = getValidDouble("New amount: $", 0.01,
+                                               MAX_AMOUNT);
+        else if (choice == 3 && numCats > 0)
+        {
+            listCategoryNames(cats, numCats);
+            list[item].category = getValidInt("New category: ", 1, numCats) - 1;
+        }
+        else if (choice == 4)
+        {
+            t = list[item];
+            t.date = getPastDate("New date:", today);
+            removeTransaction(list, count, item);
+            insertByDate(list, count, t);
+        }
+        else if (choice == 5)
+            removeTransaction(list, count, item);
+        if (choice != 6)
+            cout << "Done.\n";
     }
-    item = getValidInt("Transaction number: ", 1, count) - 1;
-    cout << "1. Name  2. Amount  3. Category  4. Date  5. Delete  6. Cancel\n";
-    choice = getValidInt("Choose 1-6: ", 1, 6);
-    if (choice == 1)
-        list[item].name = getValidLine("New name: ");
-    else if (choice == 2)
-        list[item].amount = getValidDouble("New amount: $", 0.01, MAX_AMOUNT);
-    else if (choice == 3 && numCats > 0)
-    {
-        listCategoryNames(cats, numCats);
-        list[item].category = getValidInt("New category: ", 1, numCats) - 1;
-    }
-    else if (choice == 4)
-    {
-        t = list[item];
-        t.date = getValidDate("New date:");
-        removeTransaction(list, count, item);   // take it out...
-        insertByDate(list, count, t);           // ...and put it back in order
-    }
-    else if (choice == 5)
-        removeTransaction(list, count, item);
-    if (choice != 6)
-        cout << "Done.\n";
 }
 
 // The last RECENT_COUNT transactions, newest first.
@@ -402,8 +427,8 @@ void showRecent(const Transaction list[], int count, const Category cats[])
 void showMonthHistory(const Transaction list[], int count,
                       const Category cats[], int numCats, double income)
 {
-    Transaction monthList[MAX_TRANS];          // copy of that month
-    double catTotals[MAX_CATEGORIES] = { 0.0 }; // accumulator per category
+    Transaction monthList[MAX_TRANS];
+    double catTotals[MAX_CATEGORIES] = { 0.0 };
     Transaction unsortedValue;
     Date when;
     int n = 0, scan, topCat = -1;
@@ -423,43 +448,44 @@ void showMonthHistory(const Transaction list[], int count,
     {
         cout << "No transactions in " << MONTH_NAMES[when.month - 1] << " "
              << when.year << ".\n";
-        return;
     }
-
-    for (int index = 1; index < n; index++)    // Insertion Sort, high to low
+    else
     {
-        unsortedValue = monthList[index];
-        scan = index;
-        while (scan > 0 && monthList[scan - 1].amount < unsortedValue.amount)
+        for (int index = 1; index < n; index++)    // Insertion Sort, high to low
         {
-            monthList[scan] = monthList[scan - 1];
-            scan--;
+            unsortedValue = monthList[index];
+            scan = index;
+            while (scan > 0 && monthList[scan - 1].amount < unsortedValue.amount)
+            {
+                monthList[scan] = monthList[scan - 1];
+                scan--;
+            }
+            monthList[scan] = unsortedValue;
         }
-        monthList[scan] = unsortedValue;
-    }
 
-    cout << "\n--- " << MONTH_NAMES[when.month - 1] << " " << when.year
-         << " (highest first) ---\n";
-    for (int i = 0; i < n; i++)
-    {
-        showTransaction(monthList[i], cats);
-        total += monthList[i].amount;
-        if (monthList[i].category >= 0)
-            catTotals[monthList[i].category] += monthList[i].amount;
-    }
-    for (int c = 0; c < numCats; c++)
-    {
-        if (catTotals[c] > EPSILON && (topCat == -1 || catTotals[c] > catTotals[topCat]))
-            topCat = c;
-    }
+        cout << "\n--- " << MONTH_NAMES[when.month - 1] << " " << when.year
+             << " (highest first) ---\n";
+        for (int i = 0; i < n; i++)
+        {
+            showTransaction(monthList[i], cats);
+            total += monthList[i].amount;
+            if (monthList[i].category >= 0)
+                catTotals[monthList[i].category] += monthList[i].amount;
+        }
+        for (int c = 0; c < numCats; c++)
+        {
+            if (catTotals[c] > EPSILON && (topCat == -1 || catTotals[c] > catTotals[topCat]))
+                topCat = c;
+        }
 
-    cout << "Total spent:  $" << total << "  " << makeBar(total, income)
-         << " of income\n";
-    cout << "Top purchase: " << monthList[0].name << " ($" << monthList[0].amount
-         << ")\n";
-    if (topCat != -1)
-        cout << "Top category: " << cats[topCat].name << " ($" << catTotals[topCat]
+        cout << "Total spent:  $" << total << "  " << makeBar(total, income)
+             << " of income\n";
+        cout << "Top purchase: " << monthList[0].name << " ($" << monthList[0].amount
              << ")\n";
+        if (topCat != -1)
+            cout << "Top category: " << cats[topCat].name << " ($" << catTotals[topCat]
+                 << ")\n";
+    }
 }
 
 // Linear search: every transaction whose name matches (any capitals).
@@ -471,7 +497,7 @@ void searchTransactions(const Transaction list[], int count,
     double total = 0.0;
     for (int i = 0; i < count; i++)
     {
-        if (toUpperString(list[i].name) == target)
+        if (findStr(toUpperString(list[i].name), target))
         {
             showTransaction(list[i], cats);
             found++;

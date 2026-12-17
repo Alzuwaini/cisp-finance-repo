@@ -20,8 +20,8 @@ void saveData(Date start, const Income incomes[], int numIncomes,
 bool readAccounts(ifstream &inFile, Account list[], int &count);
 void writeAccounts(ofstream &outFile, const Account list[], int count);
 void writeProjection(ofstream &outFile, const Account list[], int count,
-                     int monthsElapsed, int years, double &grandTotal);
-void saveReport(Date today, int monthsElapsed,
+                     Date today, int years, double &grandTotal);
+void saveReport(Date today,
                 const Income incomes[], int numIncomes,
                 const Account investments[], int numInv,
                 const Account savings[], int numSav,

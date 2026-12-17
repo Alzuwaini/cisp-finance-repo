@@ -3,80 +3,88 @@
 // Purpose: Input checks used by every menu, and date math (from folder 02).
 // Book:    Gaddis C++ 8e Sec. 5.3 (validation loop), p. 123 (cin.ignore),
 //          Sec. 10.2 (toupper), Sec. 12.4 (fail, clear, eof),
-//          Sec. 6.15 (exit). No date library.
+//          No date library.
 
 #include <iostream>
 #include <string>
 #include <cctype>
-#include <cstdlib>
 #include "InputDateUtils.h"
 using namespace std;
 
-// Ends the program if the input has ended (Ctrl+D or Ctrl+Z).
-void stopIfInputEnded()
+// Reads the rest of the line. True if the number was good and nothing
+// but spaces came after it, so "2,000" and "12abc" are rejected.
+bool finishNumber()
 {
-    if (cin.eof())                   // no more input can come
+    bool good = !cin.fail();
+    string rest;
+    if (!cin.eof())
     {
-        cout << "\nInput ended. Goodbye.\n";
-        exit(0);
+        cin.clear();                 // reset after letters
+        getline(cin, rest);
+        for (int i = 0; i < static_cast<int>(rest.length()); i++)
+        {
+            if (rest[i] != ' ' && rest[i] != '\t' && rest[i] != '\r')
+                good = false;
+        }
     }
+    return good;
 }
 
-// Reads a number from minVal to maxVal. Letters are rejected.
+// Reads a number from minVal to maxVal. Gives minVal if input has ended.
 double getValidDouble(string prompt, double minVal, double maxVal)
 {
-    double value;
+    double value = 0.0;
+    bool good = false;
     cout << prompt;
-    cin >> value;
-    while (cin.fail() || value < minVal || value > maxVal)
+    while (!good && !cin.eof())
     {
-        stopIfInputEnded();
-        cin.clear();                 // reset after letters
-        cin.ignore(1000, '\n');      // throw away the bad line
-        cout << "Error: enter a number from " << minVal << " to "
-             << maxVal << ": ";
         cin >> value;
+        good = finishNumber() && value >= minVal && value <= maxVal;
+        if (!good && !cin.eof())
+            cout << "Error: enter a number from " << minVal << " to "
+                 << maxVal << " (no commas): ";
     }
-    cin.ignore(1000, '\n');          // remove the Enter key
+    if (!good)
+        value = minVal;
     return value;
 }
 
-// Reads a whole number from minVal to maxVal.
+// Reads a whole number from minVal to maxVal. Gives maxVal (the Done or
+// Exit choice on menus) if input has ended.
 int getValidInt(string prompt, int minVal, int maxVal)
 {
-    int value;
+    int value = 0;
+    bool good = false;
     cout << prompt;
-    cin >> value;
-    while (cin.fail() || value < minVal || value > maxVal)
+    while (!good && !cin.eof())
     {
-        stopIfInputEnded();
-        cin.clear();
-        cin.ignore(1000, '\n');
-        cout << "Error: enter a whole number from " << minVal << " to "
-             << maxVal << ": ";
         cin >> value;
+        good = finishNumber() && value >= minVal && value <= maxVal;
+        if (!good && !cin.eof())
+            cout << "Error: enter a whole number from " << minVal << " to "
+                 << maxVal << ": ";
     }
-    cin.ignore(1000, '\n');
+    if (!good)
+        value = maxVal;
     return value;
 }
 
 // Reads Y or N. Returns true for Y.
 bool getYesNo(string prompt)
 {
-    char answer;
+    char answer = 'N';
     cout << prompt;
     cin >> answer;
     answer = toupper(answer);
-    while (answer != 'Y' && answer != 'N')
+    while (answer != 'Y' && answer != 'N' && !cin.eof())
     {
-        stopIfInputEnded();
         cin.ignore(1000, '\n');
         cout << "Error: enter Y or N: ";
         cin >> answer;
         answer = toupper(answer);
     }
     cin.ignore(1000, '\n');
-    return answer == 'Y';
+    return answer == 'Y' && !cin.eof();
 }
 
 // Reads a whole line of text that is not blank.
@@ -85,12 +93,13 @@ string getValidLine(string prompt)
     string text;
     cout << prompt;
     getline(cin, text);
-    while (text.length() == 0)
+    while (text.length() == 0 && !cin.eof())
     {
-        stopIfInputEnded();
         cout << "Error: this cannot be blank. " << prompt;
         getline(cin, text);
     }
+    if (text.length() == 0)
+        text = "Unnamed";
     return text;
 }
 
@@ -102,6 +111,20 @@ string toUpperString(string text)
     return text;
 }
 
+// True if target appears anywhere inside text.
+bool findStr(string text, string target)
+{
+    bool found = false;
+    int textLen = static_cast<int>(text.length());
+    int targetLen = static_cast<int>(target.length());
+    for (int i = 0; i + targetLen <= textLen; i++)
+    {
+        if (text.substr(i, targetLen) == target)
+            found = true;
+    }
+    return found;
+}
+
 // Leap year: divisible by 4, except century years not divisible by 400.
 bool isLeapYear(int year)
 {
@@ -111,17 +134,12 @@ bool isLeapYear(int year)
 // Days in a month; February depends on the leap year.
 int getDaysInMonth(int month, int year)
 {
+    int days = 31;
     if (month == 2)
-    {
-        if (isLeapYear(year))
-            return 29;
-        return 28;
-    }
+        days = isLeapYear(year) ? 29 : 28;
     else if (month == 4 || month == 6 || month == 9 || month == 11)
-    {
-        return 30;
-    }
-    return 31;
+        days = 30;
+    return days;
 }
 
 // Asks for month, then year, then day, so the day limit is always right.

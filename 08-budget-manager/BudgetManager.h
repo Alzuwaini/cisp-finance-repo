@@ -39,7 +39,8 @@ void insertByDate(Transaction list[], int &count, Transaction t);
 void removeTransaction(Transaction list[], int &count, int index);
 void showTransaction(Transaction t, const Category cats[]);
 void editTransaction(Transaction list[], int &count, const Category cats[],
-                     int numCats);
+                     int numCats, Date today);
+Date getPastDate(string title, Date today);
 void showRecent(const Transaction list[], int count, const Category cats[]);
 void showMonthHistory(const Transaction list[], int count,
                       const Category cats[], int numCats, double income);

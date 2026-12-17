@@ -5,7 +5,7 @@
 **Files:** `InputDateUtils.h`, `InputDateUtils.cpp`
 
 **Holds:**
-- Input checks: `getValidDouble()`, `getValidInt()`, `getYesNo()`, `getValidLine()`, `toUpperString()`, `stopIfInputEnded()`.
+- Input checks: `getValidDouble()`, `getValidInt()`, `getYesNo()`, `getValidLine()`, `toUpperString()`, `finishNumber()` (rejects "2,000" or "12abc"), `findStr()` (finds words inside a name).
   Letters, negatives, and out-of-range numbers show an error and ask again. If the input ends (Ctrl+D / Ctrl+Z), the program stops instead of looping forever.
 - Dates (moved from folder 02): `isLeapYear()`, `getDaysInMonth()`, `getValidDate()`, `dateToSerialDays()`, `getElapsed()`, `displayDate()`, `displayElapsedTime()`. No date library.
 

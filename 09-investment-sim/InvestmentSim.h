@@ -10,12 +10,13 @@
 
 double totalMonthly(const Account list[], int count);
 double growOneYear(double value, double monthly, double rate);
-double estimateValue(Account a, int monthsElapsed);
+double estimateValue(Account a, Date today);
 void showRiskWarning(int type);
 int chooseType();
-void addAccount(Account list[], int &count, bool isSavings, double freeMoney);
-void showAccounts(const Account list[], int count, int monthsElapsed);
+void addAccount(Account list[], int &count, bool isSavings, double freeMoney,
+                Date today);
+void showAccounts(const Account list[], int count, Date today);
 void editAccounts(Account list[], int &count, bool isSavings, double income,
-                  double otherPlanned);
+                  double otherPlanned, Date today);
 
 #endif

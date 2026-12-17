@@ -74,6 +74,7 @@ struct Account
     double balance;      // starting balance
     double monthly;      // added each month
     int type;            // subscript into TYPE_NAMES
+    Date start;          // day the plan was added
 };
 
 struct Category

@@ -28,13 +28,17 @@ double growOneYear(double value, double monthly, double rate)
     return (value + monthly * 12) * (1 + rate);
 }
 
-// Value today: full years grow, leftover months only add deposits.
-double estimateValue(Account a, int monthsElapsed)
+// Value today, counted from the day the plan was added: full years grow,
+// leftover months only add deposits.
+double estimateValue(Account a, Date today)
 {
+    int years = 0, months = 0, days = 0;
     double value = a.balance;
-    for (int y = 0; y < monthsElapsed / 12; y++)
+    if (dateToSerialDays(today) > dateToSerialDays(a.start))
+        getElapsed(a.start, today, years, months, days);
+    for (int y = 0; y < years; y++)
         value = growOneYear(value, a.monthly, TYPE_RATES[a.type]);
-    return value + a.monthly * (monthsElapsed % 12);
+    return value + a.monthly * months;
 }
 
 // Warning box shown before a risky type is chosen.
@@ -73,36 +77,41 @@ int chooseType()
 }
 
 // Adds one plan. Savings plans are always the bank type.
-void addAccount(Account list[], int &count, bool isSavings, double freeMoney)
+void addAccount(Account list[], int &count, bool isSavings, double freeMoney,
+                Date today)
 {
     if (count == MAX_ACCOUNTS)
     {
         cout << "This list is full.\n";
-        return;
     }
-    list[count].name = getValidLine("Name for this plan: ");
-    list[count].balance = getValidDouble("Starting balance: $", 0.0, MAX_AMOUNT);
-    cout << "Unallocated money: $" << freeMoney << endl;
-    list[count].monthly = getPlannedAmount("Amount to add each month: $", freeMoney);
-    if (isSavings)
-        list[count].type = BANK;
     else
-        list[count].type = chooseType();
-    count++;
+    {
+        list[count].name = getValidLine("Name for this plan: ");
+        list[count].balance = getValidDouble("Starting balance: $", 0.0,
+                                             MAX_AMOUNT);
+        cout << "Unallocated money: $" << freeMoney << endl;
+        list[count].monthly = getPlannedAmount("Amount to add each month: $",
+                                               freeMoney);
+        if (isSavings)
+            list[count].type = BANK;
+        else
+            list[count].type = chooseType();
+        list[count].start = today;
+        count++;
+    }
 }
 
 // Each plan with its type, rate, risk, and estimated value.
-void showAccounts(const Account list[], int count, int monthsElapsed)
+void showAccounts(const Account list[], int count, Date today)
 {
     double value, total = 0.0;
     if (count == 0)
     {
         cout << "None set up.\n";
-        return;
     }
     for (int i = 0; i < count; i++)
     {
-        value = estimateValue(list[i], monthsElapsed);
+        value = estimateValue(list[i], today);
         total += value;
         cout << setw(2) << (i + 1) << ". " << list[i].name << " ("
              << TYPE_NAMES[list[i].type] << ", " << TYPE_RATES[list[i].type] * 100
@@ -110,26 +119,27 @@ void showAccounts(const Account list[], int count, int monthsElapsed)
         cout << "    Start $" << list[i].balance << ", +$" << list[i].monthly
              << " a month, est. value $" << value << endl;
     }
-    cout << "Total evaluation: $" << total << endl;
+    if (count > 0)
+        cout << "Total evaluation: $" << total << endl;
 }
 
 // Menu to add, change, or delete plans. Used for investing and savings.
 void editAccounts(Account list[], int &count, bool isSavings, double income,
-                  double otherPlanned)
+                  double otherPlanned, Date today)
 {
     int choice, item, field;
     double freeMoney;
     do
     {
         cout << "\n--- " << (isSavings ? "Savings" : "Investment") << " plans ---\n";
-        showAccounts(list, count, 0);
+        showAccounts(list, count, today);
         showIncomeBar(income, otherPlanned + totalMonthly(list, count));
         cout << "1. Add  2. Change  3. Delete  4. Done\n";
         choice = getValidInt("Choose 1-4: ", 1, 4);
         freeMoney = income - otherPlanned - totalMonthly(list, count);
         if (choice == 1)
         {
-            addAccount(list, count, isSavings, freeMoney);
+            addAccount(list, count, isSavings, freeMoney, today);
         }
         else if (choice != 4 && count == 0)
         {

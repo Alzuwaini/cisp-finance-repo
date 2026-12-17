@@ -9,12 +9,13 @@
 #include "FinanceTypes.h"
 
 // Input checks
-void stopIfInputEnded();
+bool finishNumber();
 double getValidDouble(string prompt, double minVal, double maxVal);
 int getValidInt(string prompt, int minVal, int maxVal);
 bool getYesNo(string prompt);
 string getValidLine(string prompt);
 string toUpperString(string text);
+bool findStr(string text, string target);
 
 // Dates
 bool isLeapYear(int year);

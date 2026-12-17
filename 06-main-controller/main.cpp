@@ -8,6 +8,7 @@
 
 #include <iostream>
 #include <iomanip>
+#include <cmath>
 #include "FinanceTypes.h"
 #include "InputDateUtils.h"
 #include "BudgetManager.h"
@@ -23,7 +24,7 @@ double getUnallocated(const Income incomes[], int numIncomes,
 void runSetup(Income incomes[], int &numIncomes, Account investments[],
               int &numInv, Account savings[], int &numSav, Category cats[],
               int &numCats, Transaction trans[], int numTrans, Date today);
-void showDashboard(Date today, Date start, int monthsElapsed,
+void showDashboard(Date today, Date start,
                    const Income incomes[], int numIncomes,
                    const Account investments[], int numInv,
                    const Account savings[], int numSav,
@@ -32,7 +33,7 @@ void showDashboard(Date today, Date start, int monthsElapsed,
 void showActions();
 void manageUnallocated(double freeMoney, Category cats[], int numCats,
                        Account investments[], int numInv,
-                       Account savings[], int numSav);
+                       Account savings[], int numSav, Date today);
 
 int main()
 {
@@ -49,7 +50,7 @@ int main()
     Transaction trans[MAX_TRANS];
     int numIncomes = 0, numInv = 0, numSav = 0, numCats = 0, numTrans = 0;
     Date today, start;
-    int choice, years, months, days, monthsElapsed, projYears;
+    int choice = 0, projYears;
     double income;
 
     cout << fixed << showpoint << setprecision(2);
@@ -76,15 +77,13 @@ int main()
                  cats, numCats, trans, numTrans, today);
     }
 
-    do
+    while (choice != SAVE_EXIT && !cin.eof())
     {
         saveData(start, incomes, numIncomes, investments, numInv, savings,
                  numSav, cats, numCats, trans, numTrans);    // save every time
-        getElapsed(start, today, years, months, days);
-        monthsElapsed = years * 12 + months;
         income = totalIncome(incomes, numIncomes);
 
-        showDashboard(today, start, monthsElapsed, incomes, numIncomes,
+        showDashboard(today, start, incomes, numIncomes,
                       investments, numInv, savings, numSav, cats, numCats,
                       trans, numTrans);
         choice = getValidInt("\nChoose an action (1-12): ", ADD_TRANS, SAVE_EXIT);
@@ -96,7 +95,7 @@ int main()
                 addTransaction(trans, numTrans, cats, numCats, today);
                 break;
             case EDIT_TRANS:
-                editTransaction(trans, numTrans, cats, numCats);
+                editTransaction(trans, numTrans, cats, numCats, today);
                 break;
             case EDIT_INCOME:
                 editIncomes(incomes, numIncomes);
@@ -109,7 +108,7 @@ int main()
                 break;
             case REPORT:
                 projYears = getValidInt("Years to project (1-50): ", 1, MAX_YEARS);
-                saveReport(today, monthsElapsed, incomes, numIncomes, investments,
+                saveReport(today, incomes, numIncomes, investments,
                            numInv, savings, numSav, cats, numCats, trans,
                            numTrans, projYears);
                 break;
@@ -121,18 +120,18 @@ int main()
             case EDIT_INVEST:
                 editAccounts(investments, numInv, false, income,
                              totalBudgets(cats, numCats) +
-                             totalMonthly(savings, numSav));
+                             totalMonthly(savings, numSav), today);
                 break;
             case EDIT_SAVINGS:
                 editAccounts(savings, numSav, true, income,
                              totalBudgets(cats, numCats) +
-                             totalMonthly(investments, numInv));
+                             totalMonthly(investments, numInv), today);
                 break;
             case UNALLOCATED:
                 manageUnallocated(getUnallocated(incomes, numIncomes, cats,
                                   numCats, investments, numInv, savings, numSav),
                                   cats, numCats, investments, numInv,
-                                  savings, numSav);
+                                  savings, numSav, today);
                 break;
             case SEARCH:
                 searchTransactions(trans, numTrans, cats);
@@ -144,10 +143,11 @@ int main()
             cout << "\nPress Enter to return to the dashboard...";
             cin.get();                                // wait for Enter (Ch. 3)
         }
-    } while (choice != SAVE_EXIT);
+    }
 
-    saveData(start, incomes, numIncomes, investments, numInv, savings, numSav,
-             cats, numCats, trans, numTrans);
+    if (!cin.eof())      // if input ended, keep the last good save
+        saveData(start, incomes, numIncomes, investments, numInv, savings,
+                 numSav, cats, numCats, trans, numTrans);
     cout << "Your data is saved in " << DATA_FILE << ". Goodbye!\n";
     return 0;
 }
@@ -158,8 +158,13 @@ double getUnallocated(const Income incomes[], int numIncomes,
                       const Account investments[], int numInv,
                       const Account savings[], int numSav)
 {
-    return totalIncome(incomes, numIncomes) - totalBudgets(cats, numCats)
-           - totalMonthly(investments, numInv) - totalMonthly(savings, numSav);
+    double freeMoney = totalIncome(incomes, numIncomes)
+                       - totalBudgets(cats, numCats)
+                       - totalMonthly(investments, numInv)
+                       - totalMonthly(savings, numSav);
+    if (freeMoney > -EPSILON && freeMoney < EPSILON)
+        freeMoney = 0.0;                   // avoids showing -0.00
+    return freeMoney;
 }
 
 // First run: income, investing, savings, then categories.
@@ -187,12 +192,12 @@ void runSetup(Income incomes[], int &numIncomes, Account investments[],
         do
         {
             addAccount(investments, numInv, false,
-                       income - totalMonthly(investments, numInv));
+                       income - totalMonthly(investments, numInv), today);
         } while (numInv < MAX_ACCOUNTS &&
                  getYesNo("Add another investment plan? (Y/N): "));
-        showAccounts(investments, numInv, 0);
+        showAccounts(investments, numInv, today);
         if (getYesNo("Edit anything? (Y/N): "))
-            editAccounts(investments, numInv, false, income, 0.0);
+            editAccounts(investments, numInv, false, income, 0.0, today);
     }
 
     cout << "\n--- Stage 3 of 4: Savings (optional) ---\n";
@@ -201,13 +206,13 @@ void runSetup(Income incomes[], int &numIncomes, Account investments[],
         do
         {
             addAccount(savings, numSav, true, income - totalMonthly(investments,
-                       numInv) - totalMonthly(savings, numSav));
+                       numInv) - totalMonthly(savings, numSav), today);
         } while (numSav < MAX_ACCOUNTS &&
                  getYesNo("Add another savings plan? (Y/N): "));
-        showAccounts(savings, numSav, 0);
+        showAccounts(savings, numSav, today);
         if (getYesNo("Edit anything? (Y/N): "))
             editAccounts(savings, numSav, true, income,
-                         totalMonthly(investments, numInv));
+                         totalMonthly(investments, numInv), today);
     }
 
     cout << "\n--- Stage 4 of 4: Categories ---\n";
@@ -235,7 +240,7 @@ void runSetup(Income incomes[], int &numIncomes, Account investments[],
 }
 
 // The main screen (layout from the meeting mockup).
-void showDashboard(Date today, Date start, int monthsElapsed,
+void showDashboard(Date today, Date start,
                    const Income incomes[], int numIncomes,
                    const Account investments[], int numInv,
                    const Account savings[], int numSav,
@@ -262,7 +267,9 @@ void showDashboard(Date today, Date start, int monthsElapsed,
 
     cout << "\nIncome ----------------------------\n";
     cout << "Monthly estimate:  $" << income << endl;
-    cout << "Unallocated:       $" << income - planned << endl;
+    cout << "Unallocated:       $"
+         << getUnallocated(incomes, numIncomes, cats, numCats, investments,
+                           numInv, savings, numSav) << endl;
     cout << "Spent this month:  $" << spent << "   "
          << cashStatus(income - spent) << endl;
     showIncomeBar(income, planned);
@@ -270,11 +277,11 @@ void showDashboard(Date today, Date start, int monthsElapsed,
 
     cout << "\nInvesting -------------------------\n";
     cout << "This month's investment: $" << invMonthly << endl;
-    showAccounts(investments, numInv, monthsElapsed);
+    showAccounts(investments, numInv, today);
 
     cout << "\nSavings ---------------------------\n";
     cout << "This month's entry: $" << savMonthly << endl;
-    showAccounts(savings, numSav, monthsElapsed);
+    showAccounts(savings, numSav, today);
 
     showActions();
 }
@@ -294,51 +301,53 @@ void showActions()
 // Moves unallocated money into a category, investment, or savings plan.
 void manageUnallocated(double freeMoney, Category cats[], int numCats,
                        Account investments[], int numInv,
-                       Account savings[], int numSav)
+                       Account savings[], int numSav, Date today)
 {
-    int where, item;
+    int where = 4, item;
     double amount;
+    freeMoney = floor(freeMoney * 100 + 0.5) / 100;   // whole cents
     cout << "Unallocated money: $" << freeMoney << endl;
     if (freeMoney <= EPSILON)
     {
         cout << "There is no unallocated money to move.\n";
-        return;
     }
-    cout << "Move it to: 1. A category  2. An investment plan  "
-         << "3. A savings plan  4. Cancel\n";
-    where = getValidInt("Choose 1-4: ", 1, 4);
-    if (where == 4)
-        return;
+    else
+    {
+        cout << "Move it to: 1. A category  2. An investment plan  "
+             << "3. A savings plan  4. Cancel\n";
+        where = getValidInt("Choose 1-4: ", 1, 4);
+    }
     if ((where == 1 && numCats == 0) || (where == 2 && numInv == 0) ||
         (where == 3 && numSav == 0))
     {
         cout << "That list is empty. Add one first.\n";
-        return;
     }
+    else if (where != 4)
+    {
+        if (where == 1)
+        {
+            listCategoryNames(cats, numCats);
+            item = getValidInt("Category number: ", 1, numCats) - 1;
+        }
+        else if (where == 2)
+        {
+            showAccounts(investments, numInv, today);
+            item = getValidInt("Plan number: ", 1, numInv) - 1;
+        }
+        else
+        {
+            showAccounts(savings, numSav, today);
+            item = getValidInt("Plan number: ", 1, numSav) - 1;
+        }
 
-    if (where == 1)
-    {
-        listCategoryNames(cats, numCats);
-        item = getValidInt("Category number: ", 1, numCats) - 1;
+        amount = getValidDouble("Amount to move: $", 0.0, freeMoney);
+        if (where == 1)
+            cats[item].budget += amount;
+        else if (where == 2)
+            investments[item].monthly += amount;
+        else
+            savings[item].monthly += amount;
+        cout << "Moved $" << amount << ". Unallocated now: $"
+             << freeMoney - amount << endl;
     }
-    else if (where == 2)
-    {
-        showAccounts(investments, numInv, 0);
-        item = getValidInt("Plan number: ", 1, numInv) - 1;
-    }
-    else
-    {
-        showAccounts(savings, numSav, 0);
-        item = getValidInt("Plan number: ", 1, numSav) - 1;
-    }
-
-    amount = getValidDouble("Amount to move: $", 0.0, freeMoney);
-    if (where == 1)
-        cats[item].budget += amount;
-    else if (where == 2)
-        investments[item].monthly += amount;
-    else
-        savings[item].monthly += amount;
-    cout << "Moved $" << amount << ". Unallocated now: $" << freeMoney - amount
-         << endl;
 }
